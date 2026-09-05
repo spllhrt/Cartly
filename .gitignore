@@ -1,20 +1,31 @@
-# Node
+# General
+.DS_Store
+*.log
+
+# Node & NestJS (Backend)
 node_modules/
 dist/
 npm-debug.log
 yarn-error.log
 
-# Flutter/Dart
+# Flutter/Dart (Mobile)
 .dart_tool/
 .packages
 build/
 .pub-cache/
 .pub/
 /mobile/android/local.properties
+/mobile/ios/.symlinks/
+/mobile/ios/Pods/
+*.app
+*.ipa
+*.apk
+*.aab
 
 # Environment
 .env
 .env.local
+.env.*.local
 
 # IDEs
 .idea/
