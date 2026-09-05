@@ -1,0 +1,23 @@
+# Node
+node_modules/
+dist/
+npm-debug.log
+yarn-error.log
+
+# Flutter/Dart
+.dart_tool/
+.packages
+build/
+.pub-cache/
+.pub/
+/mobile/android/local.properties
+
+# Environment
+.env
+.env.local
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
