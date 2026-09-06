@@ -224,7 +224,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                 decoration: BoxDecoration(
                   border: Border.all(color: item.bought ? Colors.transparent : Colors.grey[600]!, width: 2),
                   borderRadius: BorderRadius.circular(4),
-                  color: item.bought ? Colors.blue : Colors.transparent,
+                  color: item.bought ? Colors.deepPurple : Colors.transparent,
                 ),
                 child: item.bought ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
               ),
@@ -420,7 +420,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Colors.blue,
+        backgroundColor: Colors.deepPurple,
         foregroundColor: Colors.white,
         onPressed: () => _showAddItemDialog(context),
         icon: const Icon(Icons.add),
