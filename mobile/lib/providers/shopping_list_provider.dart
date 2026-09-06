@@ -5,7 +5,7 @@ import '../models/item.dart';
 
 class ShoppingListProvider with ChangeNotifier {
   // Use 10.0.2.2 for Android emulator pointing to localhost, or your IP.
-  final String baseUrl = 'http://10.0.2.2:3000/items';
+  final String baseUrl = 'http://192.168.1.5:3000/items';
   final String userId = 'test-user-123'; // Hardcoded for US-6
   
   List<Item> _items = [];

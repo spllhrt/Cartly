@@ -1,10 +1,20 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import * as admin from 'firebase-admin';
+import * as dotenv from 'dotenv';
 import { CreateItemDto } from './dto/create-item.dto';
+
+// Ensure dotenv is loaded before we initialize Firebase
+dotenv.config();
 
 // Initialize Firebase Admin if not already initialized
 if (!admin.apps.length) {
-  admin.initializeApp();
+  admin.initializeApp({
+    credential: admin.credential.cert({
+      projectId: process.env.FIREBASE_PROJECT_ID,
+      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+      privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+    }),
+  });
 }
 
 @Injectable()
@@ -20,14 +30,24 @@ export class ItemsService {
   async getItems(userId: string) {
     const snapshot = await this.collection
       .where('userId', '==', userId)
-      .orderBy('bought', 'asc')
-      .orderBy('createdAt', 'desc')
       .get();
       
-    return snapshot.docs.map(doc => ({
+    const items = snapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data(),
-    }));
+    })) as any[];
+
+    // Sort in memory to avoid Firestore requiring a composite index
+    items.sort((a, b) => {
+      if (a.bought !== b.bought) {
+        return a.bought ? 1 : -1;
+      }
+      const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+      const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+      return timeB - timeA;
+    });
+
+    return items;
   }
 
   async addItem(userId: string, createItemDto: CreateItemDto) {
