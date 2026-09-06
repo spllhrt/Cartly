@@ -11,15 +11,22 @@ class ShoppingListProvider with ChangeNotifier {
   List<Item> _items = [];
   bool _isLoading = false;
   String? _error;
+  bool _isGridView = false;
 
   List<Item> get items => _items;
   bool get isLoading => _isLoading;
   String? get error => _error;
+  bool get isGridView => _isGridView;
   
   Map<String, String> get headers => {
     'Content-Type': 'application/json',
     'User-Id': userId,
   };
+
+  void toggleView() {
+    _isGridView = !_isGridView;
+    notifyListeners();
+  }
 
   Future<void> fetchItems() async {
     _isLoading = true;
@@ -42,12 +49,12 @@ class ShoppingListProvider with ChangeNotifier {
     }
   }
 
-  Future<void> addItem(String name, int quantity) async {
+  Future<void> addItem(String name, int quantity, String category) async {
     try {
       final response = await http.post(
         Uri.parse(baseUrl),
         headers: headers,
-        body: json.encode({'name': name, 'quantity': quantity}),
+        body: json.encode({'name': name, 'quantity': quantity, 'category': category}),
       );
       
       if (response.statusCode == 201) {
@@ -63,6 +70,22 @@ class ShoppingListProvider with ChangeNotifier {
   }
 
   Future<void> toggleItem(String id) async {
+    final index = _items.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+
+    final oldItem = _items[index];
+    final newItem = Item(
+      id: oldItem.id,
+      name: oldItem.name,
+      quantity: oldItem.quantity,
+      bought: !oldItem.bought,
+      category: oldItem.category,
+    );
+
+    // Optimistic Update
+    _items[index] = newItem;
+    notifyListeners();
+
     try {
       final response = await http.patch(
         Uri.parse('$baseUrl/$id/toggle'),
@@ -70,16 +93,32 @@ class ShoppingListProvider with ChangeNotifier {
       );
       
       if (response.statusCode == 200) {
-        await fetchItems();
+        // Re-fetch in background to ensure proper sorting from the backend
+        fetchItems();
       } else {
         throw Exception('Failed to toggle item. It might have been deleted.');
       }
     } catch (e) {
+      // Revert if it fails
+      final revertIndex = _items.indexWhere((item) => item.id == id);
+      if (revertIndex != -1) {
+        _items[revertIndex] = oldItem;
+        notifyListeners();
+      }
       rethrow;
     }
   }
 
   Future<void> deleteItem(String id) async {
+    final index = _items.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+    
+    final oldItem = _items[index];
+    
+    // Optimistic Update
+    _items.removeAt(index);
+    notifyListeners();
+
     try {
       final response = await http.delete(
         Uri.parse('$baseUrl/$id'),
@@ -87,16 +126,26 @@ class ShoppingListProvider with ChangeNotifier {
       );
       
       if (response.statusCode == 200) {
-        await fetchItems();
+        // Re-fetch in background to ensure sync
+        fetchItems();
       } else {
         throw Exception('Failed to delete item. It might not exist.');
       }
     } catch (e) {
+      // Revert if it fails
+      _items.insert(index, oldItem);
+      notifyListeners();
       rethrow;
     }
   }
 
   Future<void> clearBoughtItems() async {
+    final oldItems = List<Item>.from(_items);
+    
+    // Optimistic Update
+    _items.removeWhere((item) => item.bought);
+    notifyListeners();
+
     try {
       final response = await http.delete(
         Uri.parse('$baseUrl/bought'),
@@ -104,11 +153,15 @@ class ShoppingListProvider with ChangeNotifier {
       );
       
       if (response.statusCode == 200) {
-        await fetchItems();
+        // Re-fetch in background to ensure sync
+        fetchItems();
       } else {
         throw Exception('Failed to clear bought items');
       }
     } catch (e) {
+      // Revert if it fails
+      _items = oldItems;
+      notifyListeners();
       rethrow;
     }
   }

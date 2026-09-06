@@ -55,6 +55,7 @@ export class ItemsService {
       userId,
       name: createItemDto.name,
       quantity: createItemDto.quantity,
+      category: createItemDto.category || 'Uncategorized',
       bought: false,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     };

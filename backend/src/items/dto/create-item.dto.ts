@@ -1,4 +1,4 @@
-import { IsString, IsInt, Min, IsNotEmpty } from 'class-validator';
+import { IsString, IsInt, Min, IsNotEmpty, IsOptional } from 'class-validator';
 
 export class CreateItemDto {
   @IsString()
@@ -8,4 +8,8 @@ export class CreateItemDto {
   @IsInt()
   @Min(1, { message: 'Quantity must be at least 1' })
   quantity: number;
+
+  @IsOptional()
+  @IsString()
+  category?: string;
 }
